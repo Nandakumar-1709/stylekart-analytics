@@ -11,3 +11,6 @@ wheels/
 
 # Raw data: never commit
 raw/
+
+# Office lock files
+~$*

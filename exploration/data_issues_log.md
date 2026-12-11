@@ -17,3 +17,17 @@ Issues found while profiling the raw data. Each one becomes a cleaning rule in t
 | 9 | state | Full names mixed with codes (KA, MH) and case differences | Map to full official state name via seed `state_mapping.csv` |
 | 10 | gender | M/Male/male, F/Female/female/W, Other/O/Non-binary, nulls | Map to `M`, `F`, `Other`, `Unknown` |
 | 11 | acquisition_channel, email, full_name | QA test accounts (channel `internal`, emails `@stylekart-test.in`, names like "Test User") | Flag `is_test_customer`; exclude them and their orders in Gold |
+
+## products
+
+| # | Column | Issue | Cleaning rule it will become in dbt |
+|---|---|---|---|
+| 1 | mrp | Stored as text: `₹1,299`, `Rs. 1299` | Remove ₹, Rs., commas and spaces; cast to number |
+| 2 | mrp | Negative and zero prices (active products) | Set to null, flag `is_invalid_price`; report to catalog team |
+| 3 | mrp | Nulls | Keep as null; exclude from price-based metrics |
+| 4 | is_active | true/TRUE/1/Y vs false/FALSE/0/N | Map to boolean `true` / `false` |
+| 5 | cost_price | 18 products with a valid MRP have cost_price > mrp (48 including zero/negative MRPs) | Flag `is_cost_above_mrp`; exclude from margin analysis; report to Finance |
+| 6 | product_id | 346 products have multiple rows: price revisions and discontinuations | SCD Type 2 via dbt snapshot; join orders to the price valid on the order date |
+| 7 | mrp | Same price written differently across versions (`1299` vs `₹1,299`) | Compare versions only after cleaning mrp |
+| 8 | category | Same category with different case/spacing (`western wear`, `WesternWear`, trailing spaces) | Trim, then map to the official name via seed `category_mapping.csv` |
+| 9 | brand | Same brand with different case/spacing | Trim + standardise case; map via seed if needed |

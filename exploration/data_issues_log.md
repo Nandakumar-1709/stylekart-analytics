@@ -30,3 +30,16 @@ Issues found while profiling the raw data. Each one becomes a cleaning rule in t
 | 7 | mrp | Same price written differently across versions (`1299` vs `₹1,299`) | Compare versions only after cleaning mrp |
 | 8 | category | Same category with different case/spacing (`western wear`, `WesternWear`, trailing spaces) | Trim, then map to the official name via seed `category_mapping.csv` |
 | 9 | brand | Same brand with different case/spacing | Trim + standardise case; map via seed if needed |
+
+## orders
+
+| # | Column | Issue | Cleaning rule it will become in dbt |
+|---|---|---|---|
+| 1 | (whole record) | One row per status-change event (~2 per order), not per order | `stg_order_events` keeps every event; `stg_orders` keeps the latest event per order (`MAX(updated_at)`) |
+| 2 | (whole record) | 98 exact duplicate events (0.41%), at-least-once delivery | Deduplicate before selecting the latest event |
+| 3 | created_at | Value drifts by milliseconds between events of the same order | `order_created_at = MIN(created_at)` per order |
+| 4 | order_status | Case variants (`PLACED`, `Placed`) and spelling variant `canceled` | `lower(trim())`, map `canceled` → `cancelled`; `accepted_values` test on 5 statuses |
+| 5 | order_status | 73 orders still `placed` at the 30 Nov cut-off (in-flight) | Exclude from delivery/return rate denominators; return model uses orders delivered ≥ 15 days before cut-off |
+| 6 | created_at | 3 formats likely from different sources: epoch ms (UTC), `YYYY-MM-DD HH:MM:SS` with no zone (verified IST), ISO with `+05:30` | Parse each format; convert to one IST timestamp |
+| 7 | updated_at, shipped_at, delivered_at | ISO UTC (`Z`); deliveries between 00:00–05:30 IST fall on the previous day in UTC | Convert to IST before deriving any date |
+| 8 | promised_delivery_date | Date-only; timezone not confirmed. On-time KPI depends on it (late: 4,394 if IST vs 3,909 if UTC) | Treat as IST date provisionally; confirm with logistics team before reporting on-time delivery |

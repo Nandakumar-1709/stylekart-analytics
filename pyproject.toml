@@ -1,7 +1,7 @@
 [project]
 name = "stylekart-analytics"
 version = "0.1.0"
-description = "Add your description here"
+description = "End-to-end e-commerce analytics: Databricks lakehouse, dbt, Pandas, ML, Power BI"
 readme = "README.md"
 authors = [
     { name = "Nanda Kumar", email = "nandakumar21000@gmail.com" }
